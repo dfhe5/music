@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Rhythm - 電馭節奏音樂遊戲</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for high-fidelity interactive audio -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Rajdhani', 'Orbitron', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0d0b18;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        .orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Neon glowing effects */
+        .neon-text-pink {
+            text-shadow: 0 0 5px rgba(236, 72, 153, 0.5), 0 0 15px rgba(236, 72, 153, 0.7);
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 5px rgba(6, 182, 212, 0.5), 0 0 15px rgba(6, 182, 212, 0.7);
+        }
+        .neon-border-pink {
+            box-shadow: 0 0 5px rgba(236, 72, 153, 0.3), inset 0 0 10px rgba(236, 72, 153, 0.3);
+            border-color: rgba(236, 72, 153, 0.6);
+        }
+        .neon-border-cyan {
+            box-shadow: 0 0 5px rgba(6, 182, 212, 0.3), inset 0 0 10px rgba(6, 182, 212, 0.3);
+            border-color: rgba(6, 182, 212, 0.6);
+        }
+        /* Track Lane effects */
+        .lane-active {
+            background: linear-gradient(to top, rgba(139, 92, 246, 0.4), rgba(139, 92, 246, 0));
+        }
+        /* Key hit animation response */
+        .hit-flash {
+            animation: hit-pulse 0.15s ease-out;
+        }
+        @keyframes hit-pulse {
+            0% { transform: scale(1); opacity: 0.8; background-color: rgba(236, 72, 153, 0.5); }
+            100% { transform: scale(1.1); opacity: 0; background-color: transparent; }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 12, 30, 0.8);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4c1d95;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6d28d9;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between select-none">
+
+    <!-- Custom Toast / Notification Area instead of alert() -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Background Cyber Grid Effect -->
+    <div class="fixed inset-0 pointer-events-none z-0 opacity-15 overflow-hidden">
+        <div class="w-full h-full" style="background-image: linear-gradient(rgba(139, 92, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(139, 92, 246, 0.1) 1px, transparent 1px); background-size: 40px 40px;"></div>
+    </div>
+
+    <!-- MAIN INTERACTIVE CONTAINER -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center p-4 min-h-screen">
+
+        <!-- ======================= SECTION 1: INTRODUCTION & SETUP SCREEN ======================= -->
+        <div id="intro-screen" class="w-full max-w-5xl bg-slate-900/90 backdrop-blur-md rounded-3xl border-2 border-violet-800 p-6 md:p-8 flex flex-col gap-8 shadow-[0_0_50px_rgba(109,40,217,0.3)] transition-all duration-500">
+            <!-- Game Title & Slogan -->
+            <div class="text-center">
+                <h1 class="text-5xl md:text-6xl font-black orbitron uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-500 mb-2 neon-text-pink">
+                    Cyber Rhythm
+                </h1>
+                <p class="text-gray-400 font-bold tracking-widest uppercase text-sm md:text-base">電馭節奏 - 未來音樂實驗室</p>
+            </div>
+
+            <!-- Two Column Layout: Game Intro/Tutorial on Left, Song Selection on Right -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                
+                <!-- Left Column (7 cols): Game Rules & Interactive Tutorial -->
+                <div class="lg:col-span-7 bg-slate-950/80 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-cyan-400 mb-4 flex items-center gap-2 border-b border-slate-800 pb-2 orbitron">
+                            <i class="fa-solid fa-circle-info"></i> 遊戲介紹與指南
+                        </h2>
+                        
+                        <!-- Content Scrollbox -->
+                        <div class="space-y-4 text-sm md:text-base text-gray-300 max-h-[350px] overflow-y-auto pr-2">
+                            <div class="bg-violet-950/30 p-3 rounded-lg border border-violet-900/50">
+                                <h3 class="font-bold text-pink-400 mb-1"><i class="fa-solid fa-music"></i> 什麼是《電馭節奏》？</h3>
+                                <p class="text-gray-300 leading-relaxed text-xs md:text-sm">
+                                    這是一款基於 Web Audio 機制打造的賽博朋克風格音樂節奏遊戲。音符將隨著電音節奏在4條軌道上下落。請在音符精準到達底部<b>判定線</b>時按下對應鍵位，觸發酷炫的電子合成聲，完成演奏！
+                                </p>
+                            </div>
+
+                            <div class="bg-cyan-950/30 p-3 rounded-lg border border-cyan-900/50">
+                                <h3 class="font-bold text-cyan-400 mb-2"><i class="fa-solid fa-keyboard"></i> 鍵盤與觸控操作</h3>
+                                <div class="grid grid-cols-4 gap-2 text-center text-xs">
+                                    <div class="bg-slate-900 p-2 rounded border border-slate-700">
+                                        <div class="font-black text-cyan-300 text-lg mb-1">D</div>
+                                        <div class="text-[10px] text-gray-500">左外軌</div>
+                                    </div>
+                                    <div class="bg-slate-900 p-2 rounded border border-slate-700">
+                                        <div class="font-black text-cyan-300 text-lg mb-1">F</div>
+                                        <div class="text-[10px] text-gray-500">左內軌</div>
+                                    </div>
+                                    <div class="bg-slate-900 p-2 rounded border border-slate-700">
+                                        <div class="font-black text-pink-300 text-lg mb-1">J</div>
+                                        <div class="text-[10px] text-gray-500">右內軌</div>
+                                    </div>
+                                    <div class="bg-slate-900 p-2 rounded border border-slate-700">
+                                        <div class="font-black text-pink-300 text-lg mb-1">K</div>
+                                        <div class="text-[10px] text-gray-500">右外軌</div>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-2 text-center"><i class="fa-solid fa-mobile-screen-button"></i> 手機或平板用戶可直接觸控下方的彩色「觸控打擊板」！</p>
+                            </div>
+
+                            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800">
+                                <h3 class="font-bold text-yellow-400 mb-2 flex justify-between items-center text-xs md:text-sm">
+                                    <span><i class="fa-solid fa-star"></i> 判定與得分機制</span>
+                                    <span class="text-[11px] text-gray-500">愈精準分數愈高</span>
+                                </h3>
+                                <div class="grid grid-cols-4 gap-2 text-center text-[10px] md:text-xs">
+                                    <div class="bg-emerald-950/50 border border-emerald-500 text-emerald-400 py-1 rounded">Perfect (100分)</div>
+                                    <div class="bg-blue-950/50 border border-blue-500 text-blue-400 py-1 rounded">Great (80分)</div>
+                                    <div class="bg-yellow-950/50 border border-yellow-500 text-yellow-400 py-1 rounded">Good (50分)</div>
+                                    <div class="bg-red-950/50 border border-red-500 text-red-400 py-1 rounded">Miss (0分)</div>
+                                </div>
+                                <p class="text-[11px] text-gray-400 mt-2">
+                                    <i class="fa-solid fa-bolt text-yellow-400"></i> 連擊（Combo）不中斷可疊加倍率，Miss 會重置連擊！
+                                </p>
+                            </div>
+
+                            <!-- Interactive Key Test -->
+                            <div class="bg-indigo-950/30 p-3 rounded-lg border border-indigo-900/50">
+                                <h3 class="font-bold text-indigo-400 mb-1 text-xs md:text-sm"><i class="fa-solid fa-circle-play"></i> 即時聲音與延遲測試</h3>
+                                <p class="text-xs text-slate-400 mb-2">點擊下方按鈕或按下 D, F, J, K 鍵測試合成器音效，並授權瀏覽器播放聲音：</p>
+                                <div class="flex gap-2">
+                                    <button onclick="testAudio()" class="flex-1 py-2 px-3 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition">
+                                        <i class="fa-solid fa-volume-high"></i> 點我啟動並測試音效
+                                    </button>
+                                    <div class="flex items-center gap-2">
+                                        <label for="offset-slider" class="text-xs text-gray-400 whitespace-nowrap">校正偏置:</label>
+                                        <input type="range" id="offset-slider" min="-100" max="100" value="0" class="w-20 accent-indigo-500">
+                                        <span id="offset-val" class="text-xs text-indigo-400 w-8 text-right font-mono">0ms</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center text-xs text-slate-500">
+                        <span>音樂驅動: Tone.js Synthesis</span>
+                        <span>版本: v2.4 (HTML5)</span>
+                    </div>
+                </div>
+
+                <!-- Right Column (5 cols): Song Selection & Options -->
+                <div class="lg:col-span-5 bg-slate-950/80 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-xl font-bold text-pink-400 mb-4 flex items-center gap-2 border-b border-slate-800 pb-2 orbitron">
+                            <i class="fa-solid fa-circle-play"></i> 選擇原創樂曲
+                        </h2>
+
+                        <!-- Song List Wrapper -->
+                        <div class="space-y-3" id="song-list">
+                            <!-- Dynamic rendering of songs here -->
+                        </div>
+                    </div>
+
+                    <!-- Speed Option and Audio Trigger -->
+                    <div class="mt-6 space-y-4">
+                        <div class="bg-slate-900 p-3 rounded-lg border border-slate-800">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs text-gray-400 font-bold"><i class="fa-solid fa-gauge-high"></i> 音符下落速度 (Speed)</span>
+                                <span id="speed-display" class="text-xs text-pink-400 font-mono font-bold">4.0x</span>
+                            </div>
+                            <input type="range" id="speed-slider" min="2" max="7" step="0.5" value="4.0" class="w-full accent-pink-500">
+                            <div class="flex justify-between text-[10px] text-gray-500 mt-1">
+                                <span>慢速 (新手)</span>
+                                <span>預設</span>
+                                <span>極速 (硬核)</span>
+                            </div>
+                        </div>
+
+                        <!-- START BUTTON -->
+                        <button onclick="startGame()" id="start-btn" class="w-full py-4 bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 hover:from-pink-400 hover:to-indigo-500 rounded-xl text-lg font-black tracking-widest uppercase orbitron shadow-[0_0_20px_rgba(236,72,153,0.4)] hover:shadow-[0_0_30px_rgba(236,72,153,0.6)] transform hover:scale-[1.02] active:scale-95 transition-all text-white flex items-center justify-center gap-3">
+                            <i class="fa-solid fa-gamepad text-xl"></i> 啟動電馭節奏 !
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ======================= SECTION 2: LIVE GAME INTERFACE ======================= -->
+        <div id="game-screen" class="hidden w-full max-w-4xl bg-slate-950/95 border-2 border-indigo-500/50 rounded-3xl p-4 md:p-6 shadow-[0_0_60px_rgba(99,102,241,0.2)] flex-col gap-4 relative">
+            
+            <!-- Game Top Status Bar -->
+            <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="quitGame()" class="py-1 px-3 bg-red-950 hover:bg-red-900 border border-red-500/50 text-red-400 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                        <i class="fa-solid fa-arrow-left"></i> 退出
+                    </button>
+                    <div>
+                        <h3 id="current-song-title" class="font-bold text-white text-base md:text-lg orbitron">Song Title</h3>
+                        <p id="current-song-diff" class="text-xs text-slate-400">難度: 簡單</p>
+                    </div>
+                </div>
+
+                <!-- Game Info Panel (Score, Combo, Accuracy) -->
+                <div class="flex items-center gap-6">
+                    <div class="text-right">
+                        <div class="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Score</div>
+                        <div id="score-val" class="text-xl md:text-2xl font-mono font-black text-cyan-400 neon-text-cyan">0000000</div>
+                    </div>
+                    <div class="text-center bg-slate-900 border border-slate-800 px-3 py-1 rounded-xl">
+                        <div class="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Accuracy</div>
+                        <div id="accuracy-val" class="text-base md:text-lg font-mono font-black text-emerald-400">100.0%</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] text-gray-500 uppercase tracking-wider font-bold">Max Combo</div>
+                        <div id="max-combo-val" class="text-base md:text-lg font-mono font-black text-pink-400">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden relative border border-slate-800">
+                <div id="song-progress" class="bg-gradient-to-r from-cyan-500 to-pink-500 h-full w-0 transition-all duration-100"></div>
+            </div>
+
+            <!-- Main Rhythm Gameplay Area: Rails & Controls -->
+            <div class="grid grid-cols-12 gap-4 items-stretch my-2">
+                
+                <!-- Left Details Box (Combo and Rating Overlay) -->
+                <div class="col-span-12 md:col-span-3 bg-slate-900/50 rounded-2xl border border-slate-800 p-4 flex flex-col justify-center items-center relative overflow-hidden min-h-[120px] md:min-h-0">
+                    <!-- Rating Flash -->
+                    <div id="rating-display" class="text-3xl font-black orbitron uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400 opacity-0 transform scale-50 transition-all duration-100">
+                        READY
+                    </div>
+                    <!-- Combo Counter -->
+                    <div id="combo-container" class="mt-2 text-center opacity-0 scale-75 transition-all duration-100">
+                        <span id="combo-num" class="text-5xl font-black font-mono text-pink-500 neon-text-pink block">0</span>
+                        <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">COMBO</span>
+                    </div>
+                </div>
+
+                <!-- Center: The 4 lanes track -->
+                <div class="col-span-12 md:col-span-6 relative bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden h-[450px]">
+                    
+                    <!-- Vertical Track Grid Lines -->
+                    <div class="absolute inset-0 grid grid-cols-4 pointer-events-none">
+                        <div class="border-r border-slate-800/40 h-full relative"></div>
+                        <div class="border-r border-slate-800/40 h-full relative"></div>
+                        <div class="border-r border-slate-800/40 h-full relative"></div>
+                        <div class="h-full relative"></div>
+                    </div>
+
+                    <!-- Note Container: Falling Notes Rendered Dynamically inside this relative element -->
+                    <div id="notes-container" class="absolute inset-0 pointer-events-none">
+                        <!-- Notes will be added here dynamically by JS -->
+                    </div>
+
+                    <!-- Hit Judgement Line Overlay (Red/Pink dashed line near the bottom) -->
+                    <div class="absolute bottom-[60px] left-0 w-full h-1 border-b-2 border-dashed border-pink-500/80 pointer-events-none z-10 shadow-[0_0_10px_rgba(236,72,153,0.5)]"></div>
+
+                    <!-- Lane Key Indicators (Fading overlay on hit) -->
+                    <div class="absolute inset-0 grid grid-cols-4 pointer-events-none z-0">
+                        <div id="lane-flash-0" class="h-full opacity-0 transition-opacity duration-150"></div>
+                        <div id="lane-flash-1" class="h-full opacity-0 transition-opacity duration-150"></div>
+                        <div id="lane-flash-2" class="h-full opacity-0 transition-opacity duration-150"></div>
+                        <div id="lane-flash-3" class="h-full opacity-0 transition-opacity duration-150"></div>
+                    </div>
+
+                    <!-- Receptors / Action Pads at the bottom -->
+                    <div class="absolute bottom-0 left-0 w-full h-[60px] bg-slate-900 border-t border-slate-800 grid grid-cols-4 text-center items-center font-bold z-20">
+                        <div class="border-r border-slate-800 h-full flex flex-col items-center justify-center relative cursor-pointer active:bg-cyan-950/50" onclick="simulateKey('d')">
+                            <span class="text-cyan-400 font-black text-lg orbitron">D</span>
+                            <span class="text-[9px] text-gray-500 font-bold uppercase">左外</span>
+                            <div id="receptor-0" class="absolute inset-0 border-t-2 border-cyan-400 opacity-30"></div>
+                        </div>
+                        <div class="border-r border-slate-800 h-full flex flex-col items-center justify-center relative cursor-pointer active:bg-cyan-950/50" onclick="simulateKey('f')">
+                            <span class="text-cyan-300 font-black text-lg orbitron">F</span>
+                            <span class="text-[9px] text-gray-500 font-bold uppercase">左內</span>
+                            <div id="receptor-1" class="absolute inset-0 border-t-2 border-cyan-300 opacity-30"></div>
+                        </div>
+                        <div class="border-r border-slate-800 h-full flex flex-col items-center justify-center relative cursor-pointer active:bg-pink-950/50" onclick="simulateKey('j')">
+                            <span class="text-pink-300 font-black text-lg orbitron">J</span>
+                            <span class="text-[9px] text-gray-500 font-bold uppercase">右內</span>
+                            <div id="receptor-2" class="absolute inset-0 border-t-2 border-pink-300 opacity-30"></div>
+                        </div>
+                        <div class="h-full flex flex-col items-center justify-center relative cursor-pointer active:bg-pink-950/50" onclick="simulateKey('k')">
+                            <span class="text-pink-400 font-black text-lg orbitron">K</span>
+                            <span class="text-[9px] text-gray-500 font-bold uppercase">右外</span>
+                            <div id="receptor-3" class="absolute inset-0 border-t-2 border-pink-400 opacity-30"></div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Right Visualizer Details Box -->
+                <div class="col-span-12 md:col-span-3 bg-slate-900/50 rounded-2xl border border-slate-800 p-4 flex flex-col justify-between">
+                    <div>
+                        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 border-b border-slate-800 pb-1 flex items-center gap-1">
+                            <i class="fa-solid fa-chart-line text-cyan-400"></i> 即時狀態
+                        </h4>
+                        <div class="space-y-2 text-xs">
+                            <div class="flex justify-between">
+                                <span class="text-emerald-400 font-bold">Perfect:</span>
+                                <span id="perfect-count" class="font-mono font-bold text-white">0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-blue-400 font-bold">Great:</span>
+                                <span id="great-count" class="font-mono font-bold text-white">0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-yellow-400 font-bold">Good:</span>
+                                <span id="good-count" class="font-mono font-bold text-white">0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-red-400 font-bold">Miss:</span>
+                                <span id="miss-count" class="font-mono font-bold text-white">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 p-2 rounded-xl border border-slate-800 text-center mt-4">
+                        <div class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">倍率加成 (Multiplier)</div>
+                        <div id="score-multiplier" class="text-2xl font-black orbitron text-pink-500">1.0x</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Mobile Touch Pads -->
+            <div class="block md:hidden text-center mt-2">
+                <p class="text-[10px] text-gray-500"><i class="fa-solid fa-hand-pointer animate-bounce"></i> 提示：可以直接點擊上方 D F J K 四條軌道的最底端進行打擊！</p>
+            </div>
+
+        </div>
+
+        <!-- ======================= SECTION 3: RESULTS SUMMARY SCREEN ======================= -->
+        <div id="results-screen" class="hidden w-full max-w-2xl bg-slate-900/95 backdrop-blur-md rounded-3xl border-2 border-pink-500/50 p-6 md:p-8 flex flex-col gap-6 shadow-[0_0_50px_rgba(236,72,153,0.3)] text-center transition-all duration-500">
+            <div>
+                <h1 class="text-4xl font-black orbitron text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-indigo-500 tracking-wider mb-2">演奏完成</h1>
+                <p class="text-gray-400 text-sm">CONGRATULATIONS! MISSION ACCOMPLISHED.</p>
+            </div>
+
+            <!-- Big Rank Badge -->
+            <div class="my-2 relative flex justify-center items-center">
+                <div class="w-32 h-32 rounded-full bg-slate-950 border-4 border-dashed border-pink-500 flex items-center justify-center animate-pulse">
+                    <span id="rank-badge" class="text-6xl font-black orbitron text-pink-400 neon-text-pink">S</span>
+                </div>
+            </div>
+
+            <!-- Score Stats Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <div class="text-[10px] text-gray-500 font-bold">最終得分</div>
+                    <div id="final-score" class="text-lg font-black font-mono text-cyan-400 mt-1">0</div>
+                </div>
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <div class="text-[10px] text-gray-500 font-bold">準確率</div>
+                    <div id="final-accuracy" class="text-lg font-black font-mono text-emerald-400 mt-1">0.0%</div>
+                </div>
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <div class="text-[10px] text-gray-500 font-bold">最大連擊</div>
+                    <div id="final-combo" class="text-lg font-black font-mono text-pink-400 mt-1">0</div>
+                </div>
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    <div class="text-[10px] text-gray-500 font-bold">完美擊中</div>
+                    <div id="final-perfects" class="text-lg font-black font-mono text-indigo-400 mt-1">0</div>
+                </div>
+            </div>
+
+            <!-- Detail Breakdown -->
+            <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-left text-sm space-y-2">
+                <h3 class="font-bold text-gray-400 mb-2 border-b border-slate-800 pb-1">打擊判定詳細統計:</h3>
+                <div class="flex justify-between">
+                    <span class="text-emerald-400 font-bold"><i class="fa-solid fa-certificate"></i> Perfect</span>
+                    <span id="stat-perfect" class="font-mono text-white font-bold">0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-blue-400 font-bold"><i class="fa-solid fa-circle-check"></i> Great</span>
+                    <span id="stat-great" class="font-mono text-white font-bold">0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-yellow-400 font-bold"><i class="fa-solid fa-triangle-exclamation"></i> Good</span>
+                    <span id="stat-good" class="font-mono text-white font-bold">0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-red-400 font-bold"><i class="fa-solid fa-circle-xmark"></i> Miss (失誤)</span>
+                    <span id="stat-miss" class="font-mono text-white font-bold">0</span>
+                </div>
+            </div>
+
+            <!-- Result Actions -->
+            <div class="flex flex-col sm:flex-row gap-3 mt-4">
+                <button onclick="restartGame()" class="flex-1 py-3 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 text-white font-bold rounded-xl shadow-lg transition duration-200">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> 再試一次
+                </button>
+                <button onclick="backToMenu()" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl transition duration-200">
+                    <i class="fa-solid fa-house mr-1"></i> 返回主畫面
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer Copyright -->
+    <footer class="text-center py-4 text-[11px] text-gray-500 bg-slate-950/40 relative z-10 border-t border-slate-900">
+        &copy; 2026 Cyber Rhythm Studio. 基於 Web Audio (Tone.js) 技術驅動。請戴上耳機以獲得最佳體驗！
+    </footer>
+
+    <!-- ========================================================================================= -->
+    <!-- ================================== JAVASCRIPT LOGIC ===================================== -->
+    <!-- ========================================================================================= -->
+    <script>
+        // Songs Config
+        const SONGS_DB = [
+            {
+                id: 0,
+                name: "霓虹前奏 (Neon Prelude)",
+                difficulty: "簡單",
+                colorClass: "text-emerald-400 border-emerald-500 bg-emerald-950/10",
+                bpm: 90,
+                duration: 40, // Seconds
+                seed: 12345, // Seed to generate identical beats procedurally
+                density: 0.35 // Percentage of beats with notes
+            },
+            {
+                id: 1,
+                name: "微光脈衝 (Shimmering Pulse)",
+                difficulty: "中等",
+                colorClass: "text-amber-400 border-amber-500 bg-amber-950/10",
+                bpm: 120,
+                duration: 45,
+                seed: 67890,
+                density: 0.55
+            },
+            {
+                id: 2,
+                name: "賽博風暴 (Cyber Storm)",
+                difficulty: "困難",
+                colorClass: "text-red-400 border-red-500 bg-red-950/10",
+                bpm: 145,
+                duration: 50,
+                seed: 99999,
+                density: 0.75
+            }
+        ];
+
+        // Global Game Engine State Variables
+        let selectedSong = SONGS_DB[0];
+        let gameSpeed = 4.0; // falling speed scale
+        let isAudioInitialized = false;
+        let isPlaying = false;
+        let audioOffset = 0; // ms calibration
+
+        // Game Play Stats
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let hits = { perfect: 0, great: 0, good: 0, miss: 0 };
+        let activeNotes = []; // currently falling notes array
+
+        // Synth Elements
+        let polySynth;
+        let kickDrum;
+        let snareNoise;
+        let metalCymbal;
+        let melodyLoopId = null;
+        let drumLoopId = null;
+
+        // Visual Loop Animation Id
+        let gameLoopAnimId = null;
+
+        // Keyboard to Track lane map
+        const KEY_TO_LANE = {
+            'd': 0, 'f': 1, 'j': 2, 'k': 3,
+            'D': 0, 'F': 1, 'J': 2, 'K': 3
+        };
+
+        // DOM elements cache
+        const introScreen = document.getElementById('intro-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const notesContainer = document.getElementById('notes-container');
+        const speedSlider = document.getElementById('speed-slider');
+        const speedDisplay = document.getElementById('speed-display');
+        const offsetSlider = document.getElementById('offset-slider');
+        const offsetValDisplay = document.getElementById('offset-val');
+
+        // Initialize Synthesizer (Tone.js)
+        function initSynth() {
+            if (isAudioInitialized) return;
+
+            // Compressor to balance overall mix
+            const compressor = new Tone.Compressor({
+                threshold: -16,
+                ratio: 4
+            }).toDestination();
+
+            // Main Polyphonic Synth for melodies & note hit sound feedback
+            polySynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: "sawtooth" },
+                envelope: {
+                    attack: 0.005,
+                    decay: 0.1,
+                    sustain: 0.3,
+                    release: 0.4
+                }
+            }).connect(compressor);
+            polySynth.volume.value = -8; // Slightly quieter
+
+            // Kick Drum Synth
+            kickDrum = new Tone.MembraneSynth({
+                envelope: {
+                    sustain: 0,
+                    attack: 0.005,
+                    decay: 0.2
+                }
+            }).connect(compressor);
+            kickDrum.volume.value = -4;
+
+            // Metal Cymbal
+            metalCymbal = new Tone.MetalSynth({
+                frequency: 200,
+                envelope: {
+                    attack: 0.001,
+                    decay: 0.1,
+                    release: 0.1
+                },
+                harmonicity: 5.1,
+                modulationIndex: 32,
+                resonance: 4000,
+                octaves: 1.5
+            }).connect(compressor);
+            metalCymbal.volume.value = -18;
+
+            // Noise Snare
+            snareNoise = new Tone.NoiseSynth({
+                noise: { type: "pink" },
+                envelope: {
+                    attack: 0.001,
+                    decay: 0.15,
+                    sustain: 0
+                }
+            }).connect(compressor);
+            snareNoise.volume.value = -12;
+
+            isAudioInitialized = true;
+            showToast("音訊系統初始化成功！", "success");
+        }
+
+        // Play feedback synth sound on keyhit
+        function playFeedbackSound(lane) {
+            if (!isAudioInitialized) return;
+            const pitches = ["C3", "E3", "G3", "C4"];
+            const note = pitches[lane] || "C3";
+            try {
+                polySynth.triggerAttackRelease(note, "16n", undefined, 0.4);
+            } catch(e) { console.log(e); }
+        }
+
+        // Test Sound Button handler
+        function testAudio() {
+            // Tone.start unlocks browser Web Audio sandbox
+            Tone.start().then(() => {
+                initSynth();
+                // Play a simple chord cascade
+                const delayTimes = [0, 0.12, 0.24, 0.36];
+                const pitches = ["C4", "E4", "G4", "B4"];
+                pitches.forEach((p, index) => {
+                    setTimeout(() => {
+                        polySynth.triggerAttackRelease(p, "8n", undefined, 0.5);
+                        triggerVisualReceptorFeedback(index);
+                    }, delayTimes[index] * 1000);
+                });
+                showToast("測試音訊已播放", "info");
+            });
+        }
+
+        // Render Song Selection
+        function renderSongs() {
+            const songListEl = document.getElementById('song-list');
+            songListEl.innerHTML = '';
+            
+            SONGS_DB.forEach((song) => {
+                const isSelected = selectedSong.id === song.id;
+                const activeBorder = isSelected ? 'border-pink-500 bg-purple-950/40 shadow-[0_0_12px_rgba(236,72,153,0.2)]' : 'border-slate-800 hover:border-slate-700 bg-slate-900/50';
+                
+                const item = document.createElement('div');
+                item.className = `p-4 rounded-xl border-2 transition-all cursor-pointer flex justify-between items-center ${activeBorder}`;
+                item.onclick = () => selectSong(song.id);
+                
+                item.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-slate-950 flex items-center justify-center border border-slate-700">
+                            <i class="fa-solid fa-music text-pink-400"></i>
+                        </div>
+                        <div class="text-left">
+                            <h4 class="font-bold text-white text-sm md:text-base">${song.name}</h4>
+                            <div class="flex items-center gap-2 text-xs text-gray-400 mt-1">
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${song.difficulty === '簡單' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : song.difficulty === '中等' ? 'bg-yellow-950 text-yellow-400 border border-yellow-800' : 'bg-red-950 text-red-400 border border-red-800'}">${song.difficulty}</span>
+                                <span class="font-mono"><i class="fa-solid fa-gauge-simple"></i> ${song.bpm} BPM</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="text-right text-xs text-gray-400 font-mono">
+                            ${song.duration}s
+                        </div>
+                        <div class="w-5 h-5 rounded-full border border-slate-700 flex items-center justify-center ${isSelected ? 'bg-pink-500 border-pink-400 text-white' : 'text-transparent'}">
+                            <i class="fa-solid fa-check text-[10px]"></i>
+                        </div>
+                    </div>
+                `;
+                songListEl.appendChild(item);
+            });
+        }
+
+        function selectSong(id) {
+            selectedSong = SONGS_DB.find(s => s.id === id);
+            renderSongs();
+            if (isAudioInitialized) {
+                // Play a quick synth chord matching difficulty level tone as preview
+                const notes = id === 0 ? ["C4", "E4"] : id === 1 ? ["A3", "C4", "E4"] : ["F3", "G#3", "C4", "D#4"];
+                polySynth.triggerAttackRelease(notes, "4n", undefined, 0.5);
+            }
+        }
+
+        // Custom UI Toasts
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = "bg-slate-900 border-indigo-500/50 text-indigo-200";
+            if (type === "success") bgClass = "bg-emerald-950 border-emerald-500/50 text-emerald-200";
+            if (type === "error") bgClass = "bg-red-950 border-red-500/50 text-red-200";
+            
+            toast.className = `p-3.5 rounded-xl border shadow-lg ${bgClass} text-xs font-bold transition-all transform translate-y-2 opacity-0 flex items-center gap-2 pointer-events-auto max-w-xs`;
+            toast.innerHTML = `
+                <i class="fa-solid ${type === 'success' ? 'fa-circle-check text-emerald-400' : type === 'error' ? 'fa-circle-exclamation text-red-400' : 'fa-info-circle text-indigo-400'}"></i>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Animation Trigger
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+            
+            // Auto Remove
+            setTimeout(() => {
+                toast.classList.add('translate-y-[-10px]', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Event Listeners for controls
+        speedSlider.addEventListener('input', (e) => {
+            gameSpeed = parseFloat(e.target.value);
+            speedDisplay.innerText = gameSpeed.toFixed(1) + "x";
+        });
+
+        offsetSlider.addEventListener('input', (e) => {
+            audioOffset = parseInt(e.target.value);
+            offsetValDisplay.innerText = (audioOffset > 0 ? "+" : "") + audioOffset + "ms";
+        });
+
+        // Pseudo-random helper to make beat generation consistent based on seed
+        function seededRandom(seed) {
+            let x = Math.sin(seed++) * 10000;
+            return x - Math.floor(x);
+        }
+
+        // Generate beat/song sequences procedurally based on BPM and Seed
+        function generateNotesForSong(song) {
+            const beatInterval = 60 / song.bpm; // duration of one beat in seconds
+            const totalBeats = Math.floor(song.duration / beatInterval);
+            const notes = [];
+            
+            let seed = song.seed;
+            // Spawn margin buffer time
+            const leadInTime = 3.0; // Wait 3s before track starts to allow ready visual
+
+            for (let i = 0; i < totalBeats; i++) {
+                const beatTime = leadInTime + (i * beatInterval);
+                const rand = seededRandom(seed++);
+
+                // Density determines how full the track is
+                if (rand < song.density) {
+                    // Pick 1 or 2 lanes randomly
+                    const lane1 = Math.floor(seededRandom(seed++) * 4);
+                    notes.push({
+                        id: `n-${i}-1`,
+                        time: beatTime,
+                        lane: lane1,
+                        hit: false,
+                        missed: false
+                    });
+
+                    // Occasional double hits for hard/medium
+                    if (song.difficulty !== "簡單" && seededRandom(seed++) < 0.25) {
+                        let lane2 = Math.floor(seededRandom(seed++) * 4);
+                        if (lane2 === lane1) lane2 = (lane1 + 1) % 4;
+                        notes.push({
+                            id: `n-${i}-2`,
+                            time: beatTime,
+                            lane: lane2,
+                            hit: false,
+                            missed: false
+                        });
+                    }
+                }
+            }
+            return notes;
+        }
+
+        // Play procedural background synthesizer song
+        function playSynthesizerLoop(song) {
+            if (!isAudioInitialized) initSynth();
+
+            Tone.Transport.cancel(); // Clear old schedule
+            Tone.Transport.bpm.value = song.bpm;
+
+            const beatInterval = 60 / song.bpm;
+            const leadInTime = 3.0;
+
+            // 1. Kick Loop scheduling
+            drumLoopId = Tone.Transport.scheduleRepeat((time) => {
+                if (Tone.Transport.seconds >= leadInTime) {
+                    kickDrum.triggerAttackRelease("C1", "8n", time);
+                }
+            }, "4n");
+
+            // 2. Snare Loop scheduling
+            let snareAlt = false;
+            Tone.Transport.scheduleRepeat((time) => {
+                if (Tone.Transport.seconds >= leadInTime) {
+                    if (snareAlt) {
+                        snareNoise.triggerAttack(time);
+                    }
+                    snareAlt = !snareAlt;
+                }
+            }, "4n");
+
+            // 3. Synth Melody procedural generator matching note lanes
+            let scale = ["C3", "Eb3", "F3", "G3", "Bb3", "C4", "Eb4", "F4"];
+            if (song.difficulty === "簡單") {
+                scale = ["C3", "E3", "G3", "A3", "C4"];
+            }
+
+            let seed = song.seed;
+            melodyLoopId = Tone.Transport.scheduleRepeat((time) => {
+                if (Tone.Transport.seconds >= leadInTime) {
+                    const beatIdx = Math.floor((Tone.Transport.seconds - leadInTime) / (beatInterval / 2));
+                    const rand = seededRandom(seed + beatIdx);
+                    
+                    if (rand < 0.7) {
+                        const noteIdx = Math.floor(seededRandom(seed * 2 + beatIdx) * scale.length);
+                        const note = scale[noteIdx];
+                        polySynth.triggerAttackRelease(note, "8n", time, 0.35);
+                    }
+                    if (rand > 0.8) {
+                        metalCymbal.triggerAttack(time);
+                    }
+                }
+            }, "8n");
+
+            // Start transport clock!
+            Tone.Transport.start();
+        }
+
+        // Transition Screen & Start Gameplay Loop
+        function startGame() {
+            // Guarantee audio starts
+            Tone.start().then(() => {
+                initSynth();
+                
+                // Switch screens
+                introScreen.classList.add('hidden');
+                gameScreen.classList.remove('hidden');
+                gameScreen.classList.add('flex');
+                
+                // Clear state
+                score = 0;
+                combo = 0;
+                maxCombo = 0;
+                hits = { perfect: 0, great: 0, good: 0, miss: 0 };
+                activeNotes = generateNotesForSong(selectedSong);
+
+                // Update UI Labels
+                document.getElementById('current-song-title').innerText = selectedSong.name;
+                document.getElementById('current-song-diff').innerText = `難度: ${selectedSong.difficulty} | BPM: ${selectedSong.bpm}`;
+                updateStatsUI();
+
+                // Trigger Synth Track Loop
+                playSynthesizerLoop(selectedSong);
+                isPlaying = true;
+
+                // Start Visual Anim Frame Loop
+                lastFrameTime = performance.now();
+                gameLoopAnimId = requestAnimationFrame(updateGameVisualFrame);
+                
+                showToast(`演奏開始！難度: ${selectedSong.difficulty}`, "success");
+            });
+        }
+
+        // Return from screen safely
+        function quitGame() {
+            isPlaying = false;
+            Tone.Transport.stop();
+            cancelAnimationFrame(gameLoopAnimId);
+            
+            gameScreen.classList.add('hidden');
+            gameScreen.classList.remove('flex');
+            introScreen.classList.remove('hidden');
+            
+            // Clean active DOM notes
+            notesContainer.innerHTML = '';
+        }
+
+        function backToMenu() {
+            resultsScreen.classList.add('hidden');
+            introScreen.classList.remove('hidden');
+        }
+
+        function restartGame() {
+            resultsScreen.classList.add('hidden');
+            startGame();
+        }
+
+        // Core Visual Update Frame Loop
+        const REACH_TIME = 1.6; // note takes exactly 1.6 seconds to reach the bottom line
+        const JUDGEMENT_LINE_Y = 390; // Y px location of receptor line
+        const HIGH_Y = -40; // Spawning position
+
+        function updateGameVisualFrame(timestamp) {
+            if (!isPlaying) return;
+
+            const audioSeconds = Tone.Transport.seconds;
+            const progressPercent = Math.min((audioSeconds / (selectedSong.duration + 4.0)) * 100, 100);
+            document.getElementById('song-progress').style.width = `${progressPercent}%`;
+
+            // Clear visual note DOM container and redraw
+            notesContainer.innerHTML = '';
+
+            // Map variables
+            const laneWidthPercent = 25; // 4 lanes, 25% each
+
+            activeNotes.forEach(note => {
+                // If hit, don't render
+                if (note.hit) return;
+
+                // Calculate note position based on actual audio seconds
+                // offset adjusted
+                const correctedSecs = audioSeconds + (audioOffset / 1000);
+                const timeDiff = note.time - correctedSecs; 
+
+                // Check for miss trigger
+                if (timeDiff < -0.25 && !note.missed) {
+                    note.missed = true;
+                    registerHitResult("Miss");
+                }
+
+                // Only render notes within view (falling from top)
+                if (timeDiff <= REACH_TIME && timeDiff >= -0.25) {
+                    // Normalize position 0 is top, 1 is reach target, >1 is past target
+                    const pct = 1 - (timeDiff / REACH_TIME);
+                    const currentY = HIGH_Y + (JUDGEMENT_LINE_Y - HIGH_Y) * pct;
+
+                    // Note styled as glowing neon block
+                    const noteDiv = document.createElement('div');
+                    noteDiv.id = note.id;
+                    
+                    const isLeftLanes = note.lane < 2;
+                    const neonColorClass = isLeftLanes ? 'bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.7)]' : 'bg-pink-500 shadow-[0_0_12px_rgba(236,72,153,0.7)]';
+                    
+                    noteDiv.className = `absolute h-5 w-[85%] rounded-full mx-auto ${neonColorClass} border border-white/50 transform -translate-x-1/2 left-[50%]`;
+                    noteDiv.style.top = `${currentY}px`;
+                    
+                    // Put in appropriate lane track
+                    const laneDiv = document.createElement('div');
+                    laneDiv.className = `absolute top-0 bottom-0 pointer-events-none`;
+                    laneDiv.style.left = `${note.lane * laneWidthPercent}%`;
+                    laneDiv.style.width = `${laneWidthPercent}%`;
+                    laneDiv.appendChild(noteDiv);
+                    
+                    notesContainer.appendChild(laneDiv);
+                }
+            });
+
+            // Handle Song finish trigger
+            if (audioSeconds >= selectedSong.duration + 3.5) {
+                endGame();
+                return;
+            }
+
+            gameLoopAnimId = requestAnimationFrame(updateGameVisualFrame);
+        }
+
+        // Interactive Receptor Visual Flashes
+        function triggerVisualReceptorFeedback(lane) {
+            const laneFlash = document.getElementById(`lane-flash-${lane}`);
+            const isLeft = lane < 2;
+            const flashColor = isLeft ? 'rgba(34,211,238,0.25)' : 'rgba(236,72,153,0.25)';
+            
+            laneFlash.style.background = `linear-gradient(to top, ${flashColor}, transparent)`;
+            laneFlash.style.opacity = '1';
+            
+            // Receptors border effect highlight
+            const receptor = document.getElementById(`receptor-${lane}`);
+            receptor.style.opacity = '0.9';
+
+            setTimeout(() => {
+                laneFlash.style.opacity = '0';
+                receptor.style.opacity = '0.3';
+            }, 120);
+        }
+
+        // Global Event for Keyboard Press
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            const lane = KEY_TO_LANE[e.key];
+            if (lane !== undefined) {
+                handleTrackInput(lane);
+            }
+        });
+
+        // Touch Input Simulator Wrapper
+        function simulateKey(keyChar) {
+            const lane = KEY_TO_LANE[keyChar];
+            if (lane !== undefined) {
+                handleTrackInput(lane);
+            }
+        }
+
+        // Core Hit Detection Logic
+        function handleTrackInput(lane) {
+            if (!isPlaying) {
+                // Pre-test synthesis trigger when on menu
+                playFeedbackSound(lane);
+                triggerVisualReceptorFeedback(lane);
+                return;
+            }
+
+            // High frequency audio feedback
+            playFeedbackSound(lane);
+            triggerVisualReceptorFeedback(lane);
+
+            const audioSeconds = Tone.Transport.seconds;
+            const correctedSecs = audioSeconds + (audioOffset / 1000);
+
+            // Find earliest active note in this lane
+            let noteToHit = null;
+            let smallestDiff = Infinity;
+
+            activeNotes.forEach(note => {
+                if (note.lane === lane && !note.hit && !note.missed) {
+                    const diff = Math.abs(note.time - correctedSecs);
+                    if (diff < smallestDiff) {
+                        smallestDiff = diff;
+                        noteToHit = note;
+                    }
+                }
+            });
+
+            if (noteToHit && smallestDiff < 0.28) {
+                noteToHit.hit = true;
+                
+                // Judge Timing Quality
+                let rating = "Miss";
+                if (smallestDiff <= 0.05) rating = "Perfect";
+                else if (smallestDiff <= 0.11) rating = "Great";
+                else if (smallestDiff <= 0.20) rating = "Good";
+                
+                registerHitResult(rating);
+            }
+        }
+
+        // Register Hit Stats & Score Update
+        function registerHitResult(rating) {
+            const ratingDisplay = document.getElementById('rating-display');
+            const comboContainer = document.getElementById('combo-container');
+            const comboNum = document.getElementById('combo-num');
+
+            // Apply style animations
+            ratingDisplay.className = "text-3xl font-black orbitron uppercase tracking-widest text-transparent bg-clip-text transition-all duration-100 transform scale-110 opacity-100";
+            
+            if (rating === "Perfect") {
+                ratingDisplay.classList.add("from-cyan-400", "to-emerald-400");
+                ratingDisplay.innerText = "PERFECT";
+                score += Math.floor(100 * getMultiplier());
+                hits.perfect++;
+                combo++;
+            } else if (rating === "Great") {
+                ratingDisplay.classList.add("from-blue-400", "to-indigo-400");
+                ratingDisplay.innerText = "GREAT";
+                score += Math.floor(80 * getMultiplier());
+                hits.great++;
+                combo++;
+            } else if (rating === "Good") {
+                ratingDisplay.classList.add("from-yellow-400", "to-amber-500");
+                ratingDisplay.innerText = "GOOD";
+                score += Math.floor(50 * getMultiplier());
+                hits.good++;
+                combo++;
+            } else { // Miss
+                ratingDisplay.classList.add("from-red-500", "to-rose-600");
+                ratingDisplay.innerText = "MISS";
+                hits.miss++;
+                combo = 0;
+            }
+
+            if (combo > maxCombo) maxCombo = combo;
+
+            // Trigger Combo Pop Up Animation
+            if (combo > 0) {
+                comboContainer.classList.remove('opacity-0', 'scale-75');
+                comboContainer.classList.add('opacity-100', 'scale-100');
+                comboNum.innerText = combo;
+                
+                // Add tiny jump bounce to combo number
+                comboNum.classList.add('animate-bounce');
+                setTimeout(() => comboNum.classList.remove('animate-bounce'), 200);
+            } else {
+                comboContainer.classList.remove('opacity-100', 'scale-100');
+                comboContainer.classList.add('opacity-0', 'scale-75');
+            }
+
+            // Fade rating after delay
+            setTimeout(() => {
+                if (ratingDisplay.innerText === rating.toUpperCase()) {
+                    ratingDisplay.classList.add('opacity-0');
+                }
+            }, 600);
+
+            updateStatsUI();
+        }
+
+        // Combo Multiplier Formula
+        function getMultiplier() {
+            if (combo >= 40) return 4.0;
+            if (combo >= 25) return 2.5;
+            if (combo >= 15) return 1.8;
+            if (combo >= 8) return 1.3;
+            return 1.0;
+        }
+
+        // Live Stats Update UI
+        function updateStatsUI() {
+            // Score with leading zeros
+            document.getElementById('score-val').innerText = String(score).padStart(7, '0');
+            
+            // Calculate Accuracy percentage
+            const totalAttempts = hits.perfect + hits.great + hits.good + hits.miss;
+            let accuracy = 100.0;
+            if (totalAttempts > 0) {
+                const totalPointsEarned = (hits.perfect * 100) + (hits.great * 80) + (hits.good * 50);
+                const maxPossiblePoints = totalAttempts * 100;
+                accuracy = (totalPointsEarned / maxPossiblePoints) * 100;
+            }
+            document.getElementById('accuracy-val').innerText = accuracy.toFixed(1) + "%";
+            document.getElementById('max-combo-val').innerText = maxCombo;
+
+            // Simple details list
+            document.getElementById('perfect-count').innerText = hits.perfect;
+            document.getElementById('great-count').innerText = hits.great;
+            document.getElementById('good-count').innerText = hits.good;
+            document.getElementById('miss-count').innerText = hits.miss;
+
+            // Multiplier Display
+            document.getElementById('score-multiplier').innerText = `${getMultiplier().toFixed(1)}x`;
+        }
+
+        // End Game Summary Screen triggers
+        function endGame() {
+            isPlaying = false;
+            Tone.Transport.stop();
+            cancelAnimationFrame(gameLoopAnimId);
+
+            // Hide Play Panel, Show Result Panel
+            gameScreen.classList.add('hidden');
+            gameScreen.classList.remove('flex');
+            resultsScreen.classList.remove('hidden');
+
+            // Set final scores details
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-combo').innerText = maxCombo;
+            document.getElementById('final-perfects').innerText = hits.perfect;
+
+            // Stat breakdown
+            document.getElementById('stat-perfect').innerText = hits.perfect;
+            document.getElementById('stat-great').innerText = hits.great;
+            document.getElementById('stat-good').innerText = hits.good;
+            document.getElementById('stat-miss').innerText = hits.miss;
+
+            const totalAttempts = hits.perfect + hits.great + hits.good + hits.miss;
+            let accuracy = 100.0;
+            if (totalAttempts > 0) {
+                const totalPointsEarned = (hits.perfect * 100) + (hits.great * 80) + (hits.good * 50);
+                const maxPossiblePoints = totalAttempts * 100;
+                accuracy = (totalPointsEarned / maxPossiblePoints) * 100;
+            }
+            document.getElementById('final-accuracy').innerText = accuracy.toFixed(1) + "%";
+
+            // Grade assignment
+            let grade = "F";
+            if (accuracy >= 95) grade = "S";
+            else if (accuracy >= 88) grade = "A";
+            else if (accuracy >= 75) grade = "B";
+            else if (accuracy >= 60) grade = "C";
+            
+            const badge = document.getElementById('rank-badge');
+            badge.innerText = grade;
+            
+            // Colorful Rank Grade styling
+            badge.className = "text-6xl font-black orbitron neon-text-pink";
+            if (grade === "S") badge.className += " text-yellow-400";
+            else if (grade === "A") badge.className += " text-cyan-400";
+            else if (grade === "B") badge.className += " text-purple-400";
+            else if (grade === "C") badge.className += " text-orange-400";
+            else badge.className += " text-red-500";
+        }
+
+        // Initial setup on window load
+        window.onload = function() {
+            renderSongs();
+        };
+    </script>
+</body>
+</html>
